@@ -3,3 +3,6 @@
 /web/dist
 /web/node_modules
 /web/public/coreidml
+
+/web/public/fonts
+/web/public/pdfjs
