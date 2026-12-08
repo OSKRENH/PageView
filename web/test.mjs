@@ -5,3 +5,16 @@ const xml='<xmpGImg:image>'+b+'</xmpGImg:image>';
 assert.equal(extractPreviews(Buffer.from(xml+xml)).length,1);
 assert.equal(extractPreviews(Buffer.from('no previews')).length,0);
 console.log('Preview extraction tests passed');
+
+import {DOMParser,XMLSerializer} from '@xmldom/xmldom';
+import {framePlaceholders,preparePlaceholders} from './image-frames.js';
+import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
+const sample='<Spread><Rectangle Self="u1" ContentType="GraphicType" ItemTransform="1 0 0 1 10 20"><Properties><PathGeometry><GeometryPathType PathOpen="false"><PathPointArray><PathPointType Anchor="0 0"/><PathPointType Anchor="0 80"/><PathPointType Anchor="100 80"/><PathPointType Anchor="100 0"/></PathPointArray></GeometryPathType></PathGeometry></Properties><Image Self="u2"><Link LinkResourceURI="file:/Links/cover.jpg"/></Image></Rectangle><Rectangle Self="u3" ContentType="Unassigned" FillColor="Color/Red"/><TextFrame Self="u4" ParentStory="s1"/></Spread>';
+const opts={parser:new DOMParser(),serializer:new XMLSerializer()};
+const r=framePlaceholders(sample,opts);assert.equal(r.count,1);const parsed=new DOMParser().parseFromString(r.xml,'application/xml');
+assert.equal(parsed.getElementsByTagName('Image').length,0);assert.equal(parsed.getElementsByTagName('GraphicLine').length,2);assert.equal(parsed.getElementsByTagName('TextFrame').length,1);assert.equal(parsed.getElementsByTagName('Rectangle')[1].getAttribute('FillColor'),'Color/Red');
+assert.equal(framePlaceholders(sample,{...opts,available:['cover.jpg']}).count,0);
+assert.equal(framePlaceholders(sample,{...opts,available:['cover.jpg'],all:true}).count,1);
+const archive=zipSync({mimetype:strToU8('application/vnd.adobe.indesign-idml-package'),'Spreads/Spread_u1.xml':strToU8(sample),'Stories/Story_s1.xml':strToU8('<Story><Content>Текст</Content></Story>')});
+const result=preparePlaceholders(archive,opts);assert.equal(result.count,1);assert.ok(strFromU8(unzipSync(result.bytes)['Stories/Story_s1.xml']).includes('Текст'));
+console.log('IDML placeholder tests passed');
