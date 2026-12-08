@@ -18,3 +18,14 @@ assert.equal(framePlaceholders(sample,{...opts,available:['cover.jpg'],all:true}
 const archive=zipSync({mimetype:strToU8('application/vnd.adobe.indesign-idml-package'),'Spreads/Spread_u1.xml':strToU8(sample),'Stories/Story_s1.xml':strToU8('<Story><Content>Текст</Content></Story>')});
 const result=preparePlaceholders(archive,opts);assert.equal(result.count,1);assert.ok(strFromU8(unzipSync(result.bytes)['Stories/Story_s1.xml']).includes('Текст'));
 console.log('IDML placeholder tests passed');
+
+import {groups,pageGroup,continuous,viewScale} from './layout.js';
+assert.deepEqual(groups(6,'spread',true),[[1],[2,3],[4,5],[6]]);
+assert.deepEqual(groups(5,'spreadScroll',false),[[1,2],[3,4],[5]]);
+assert.deepEqual(groups(3,'scroll',true),[[1],[2],[3]]);
+assert.equal(pageGroup(6,'spread',true,3),1);
+assert.equal(pageGroup(6,'spread',true,6),3);
+assert.equal(continuous('spreadScroll'),true);
+assert.equal(viewScale('width',1,1000,500,532,600),.5);
+assert.equal(viewScale('actual',2,1000,500,532,600),1);
+console.log('Page layouts tests passed');
